@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <title>Detetive das Palavras + Quiz de Vocabulário</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --accent: #2c8ef4;
+      --accent-soft: #e0edff;
+      --accent-2: #ffb74d;
+      --text-main: #222;
+      --text-muted: #666;
+      --correct: #4caf50;
+      --wrong: #e53935;
+      --shadow-soft: 0 8px 20px rgba(0,0,0,0.06);
+      --radius-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #e3f2fd 0, #f4f7fb 45%, #f4f7fb 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 960px;
+      width: 100%;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .game-card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-card::before {
+      content: "";
+      position: absolute;
+      top: -80px;
+      right: -80px;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, var(--accent-soft), transparent);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .game-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .game-title span.emoji {
+      font-size: 1.2rem;
+    }
+
+    .game-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #0b4da3;
+      font-weight: 600;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    .status-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #f5f5ff;
+    }
+
+    .story-box {
+      background: #fff9f3;
+      border-radius: 14px;
+      padding: 12px 12px 10px;
+      border: 1px solid #ffe0ba;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      margin-top: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .story-box p {
+      margin-bottom: 6px;
+    }
+
+    .clue {
+      font-weight: 600;
+      color: #d16a05;
+    }
+
+    .question-block {
+      margin-top: 10px;
+      background: #fffdf7;
+      border-radius: 12px;
+      padding: 10px 10px 8px;
+      border: 1px dashed #ffe0ba;
+      font-size: 0.92rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .question-text {
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .question-options {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .question-options label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .question-options input[type="radio"] {
+      accent-color: var(--accent-2);
+    }
+
+    .step-indicator {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #ffe8c6;
+      overflow: hidden;
+      margin-top: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffb74d, #ff8a65);
+      transition: width 0.25s ease;
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      transition: transform 0.08s ease, box-shadow 0.08s ease,
+        background 0.12s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(44,142,244,0.36);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 7px 14px rgba(44,142,244,0.46);
+    }
+
+    .btn-ghost {
+      background: rgba(44,142,244,0.06);
+      color: #0b4da3;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(44,142,244,0.12);
+      transform: translateY(-1px);
+    }
+
+    .feedback {
+      font-size: 0.9rem;
+      min-height: 20px;
+      margin: 4px 0 4px;
+      font-weight: 500;
+    }
+
+    .feedback.ok {
+      color: var(--correct);
+    }
+
+    .feedback.bad {
+      color: var(--wrong);
+    }
+
+    .highlight {
+      background: #fff3cd;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    /* Quiz (Palavra Perdida) */
+
+    .sentence-box {
+      background: #f7f9ff;
+      border-radius: 14px;
+      padding: 14px 12px;
+      margin: 10px 0 14px;
+      border: 1px solid #d8e2ff;
+      font-size: 1rem;
+      line-height: 1.5;
+      position: relative;
+      z-index: 1;
+    }
+
+    .blank {
+      display: inline-block;
+      min-width: 60px;
+      padding: 2px 4px;
+      border-bottom: 2px dashed #0b4da3;
+      text-align: center;
+      font-weight: 600;
+      color: #0b4da3;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (max-width: 500px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-btn {
+      border-radius: 999px;
+      border: 1px solid #dce6f5;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      background: #fff;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+      transition: transform 0.08s ease, box-shadow 0.08s ease,
+        background 0.12s, border-color 0.12s;
+    }
+
+    .option-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 10px rgba(0,0,0,0.06);
+    }
+
+    .option-btn.correct {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: #fff;
+    }
+
+    .option-btn.wrong {
+      background: var(--wrong);
+      border-color: var(--wrong);
+      color: #fff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Detetive das Palavras</h1>
+      <p>Resolve o mistério e, no fim, faz o quiz de vocabulário para testar o que aprendeste.</p>
+    </header>
+
+    <!-- MAIN GAME: DETETIVE -->
+    <section id="detective-game" class="game-card">
+      <div class="game-header">
+        <div>
+          <div class="game-title">
+            <span class="emoji">🕵️</span>
+            Detetive das Palavras
+          </div>
+          <div class="game-subtitle">
+            Lê a história, segue as pistas e escolhe a melhor resposta.
+          </div>
+        </div>
+        <span class="pill">História &amp; Compreensão</span>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-group">
+          <span class="status-pill step-indicator">
+            Pista <span id="wd-step">1</span>/3
+          </span>
+        </div>
+        <div class="status-group">
+          <span class="status-pill">Acertos: <span id="wd-score">0</span>/3</span>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="wd-progress"></div>
+      </div>
+
+      <div class="story-box" id="wd-story"></div>
+
+      <div class="question-block" id="wd-question-block">
+        <div class="question-text" id="wd-question"></div>
+        <div class="question-options" id="wd-options"></div>
+        <div class="feedback" id="wd-feedback"></div>
+
+        <div class="controls-row">
+          <button class="btn btn-ghost" id="wd-hint">Dica 💡</button>
+          <button class="btn btn-primary" id="wd-next">
+            Confirmar resposta →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ: PALAVRA PERDIDA (UNLOCKED AT THE END) -->
+    <section id="quiz-game" class="game-card hidden">
+      <div class="game-header">
+        <div>
+          <div class="game-title">
+            <span class="emoji">🎯</span>
+            Quiz: Palavra Perdida
+          </div>
+          <div class="game-subtitle">
+            Completa as frases com a palavra certa. Todas são ligadas à história.
+          </div>
+        </div>
+        <span class="pill">Vocabulário &amp; Verbos</span>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-group">
+          <span class="status-pill">
+            Pergunta: <span id="quiz-index">1</span>/<span id="quiz-total">–</span>
+          </span>
+          <span class="status-pill">
+            Pontuação: <span id="quiz-score">0</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="sentence-box">
+        <span id="quiz-before"></span>
+        <span class="blank" id="quiz-blank">______</span>
+        <span id="quiz-after"></span>
+      </div>
+
+      <div class="options-grid" id="quiz-options"></div>
+      <div class="feedback" id="quiz-feedback"></div>
+
+      <div class="controls-row">
+        <button class="btn btn-ghost" id="quiz-reset">Recomeçar quiz</button>
+        <button class="btn btn-primary" id="quiz-next">
+          Próxima pergunta →
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ====== DETETIVE DAS PALAVRAS (MAIN GAME) ======
+    const detectiveSteps = [
+      {
+        story: `
+          <p>É uma manhã de sábado na <span class="highlight">pastelaria do bairro</span>. A vitrine está cheia de bolos e <strong>pastéis de nata</strong>.</p>
+          <p>Quando a dona, a senhora Ana, abre a caixa especial, ela grita:</p>
+          <p><em>"Oh não! O meu pastel de nata favorito desapareceu!"</em></p>
+          <p>Na pastelaria estavam três pessoas: <strong>o carteiro João</strong>, <strong>a estudante Inês</strong> e <strong>o turista Tomás</strong>.</p>
+          <p class="clue">Pista: o ladrão saiu muito rápido da pastelaria, porque tinha uma entrega para fazer.</p>
+        `,
+        question: "Quem é o principal suspeito depois desta pista?",
+        options: [
+          "O carteiro João",
+          "A estudante Inês",
+          "O turista Tomás"
+        ],
+        correctIndex: 0,
+        hint: "Pensa: quem normalmente faz <strong>entregas</strong>?",
+      },
+      {
+        story: `
+          <p>O detetive pergunta às três pessoas:</p>
+          <p>João diz: <em>“Eu só bebi um café. Depois tive de sair para entregar cartas.”</em></p>
+          <p>Inês diz: <em>“Eu estou a estudar. Nem gosto de doces.”</em></p>
+          <p>Tomás diz: <em>“Eu estou a tirar fotografias da cidade e nem entrei na pastelaria.”</em></p>
+          <p class="clue">Pista: o guardanapo com creme está em cima da mesa onde alguém bebeu café.</p>
+        `,
+        question: "Quem provavelmente comeu o pastel de nata?",
+        options: [
+          "O carteiro João",
+          "A estudante Inês",
+          "O turista Tomás"
+        ],
+        correctIndex: 0,
+        hint: "Vê a frase que fala de <strong>café</strong> e liga ao guardanapo com creme.",
+      },
+      {
+        story: `
+          <p>A senhora Ana não está zangada. Ela ri e diz:</p>
+          <p><em>“João, da próxima vez, pede primeiro. Eu ofereço-te um pastel de nata!”</em></p>
+          <p class="clue">Última pergunta: vamos ver se percebeste a história.</p>
+        `,
+        question: "Porque é que João levou o pastel de nata?",
+        options: [
+          "Porque estava atrasado para entregar cartas e levou um lanche.",
+          "Porque queria fazer uma surpresa para Inês.",
+          "Porque o turista pediu para ele levar o pastel."
+        ],
+        correctIndex: 0,
+        hint: "Lembra-te da primeira pista: ele tinha uma <strong>entrega</strong> e saiu rápido.",
+      },
+    ];
+
+    const wdStoryEl = document.getElementById("wd-story");
+    const wdQuestionEl = document.getElementById("wd-question");
+    const wdOptionsEl = document.getElementById("wd-options");
+    const wdFeedbackEl = document.getElementById("wd-feedback");
+    const wdStepEl = document.getElementById("wd-step");
+    const wdScoreEl = document.getElementById("wd-score");
+    const wdProgressFillEl = document.getElementById("wd-progress");
+    const wdNextBtn = document.getElementById("wd-next");
+    const wdHintBtn = document.getElementById("wd-hint");
+    const wdQuestionBlock = document.getElementById("wd-question-block");
+
+    let wdIndex = 0;
+    let wdScore = 0;
+    let wdAnswered = false;
+    let detectiveFinished = false;
+
+    function renderDetectiveStep() {
+      const step = detectiveSteps[wdIndex];
+      wdStoryEl.innerHTML = step.story.trim();
+      wdQuestionEl.innerHTML = step.question;
+      wdOptionsEl.innerHTML = "";
+      wdFeedbackEl.textContent = "";
+      wdFeedbackEl.className = "feedback";
+      wdStepEl.textContent = wdIndex + 1;
+      wdProgressFillEl.style.width =
+        (wdIndex / detectiveSteps.length) * 100 + "%";
+      wdAnswered = false;
+      wdNextBtn.textContent = "Confirmar resposta →";
+
+      step.options.forEach((opt, idx) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "wd-answer";
+        input.value = idx;
+        label.appendChild(input);
+        label.insertAdjacentText("beforeend", opt);
+        wdOptionsEl.appendChild(label);
+      });
+    }
+
+    function getSelectedDetectiveOption() {
+      const checked = wdOptionsEl.querySelector("input[type='radio']:checked");
+      if (!checked) return null;
+      return parseInt(checked.value, 10);
+    }
+
+    wdNextBtn.addEventListener("click", () => {
+      if (detectiveFinished) {
+        // Go to quiz
+        unlockQuiz();
+        return;
+      }
+
+      const step = detectiveSteps[wdIndex];
+
+      if (!wdAnswered) {
+        const selected = getSelectedDetectiveOption();
+        if (selected === null) {
+          wdFeedbackEl.textContent = "Escolhe uma opção primeiro. 🙂";
+          return;
+        }
+
+        wdAnswered = true;
+        if (selected === step.correctIndex) {
+          wdFeedbackEl.textContent = "Muito bem, detetive! ✔";
+          wdFeedbackEl.classList.add("ok");
+          wdScore++;
+          wdScoreEl.textContent = wdScore;
+        } else {
+          wdFeedbackEl.textContent = "Hmm… não exatamente. Lê a pista outra vez. 🔍";
+          wdFeedbackEl.classList.add("bad");
+        }
+
+        // lock radios
+        wdOptionsEl.querySelectorAll("input[type='radio']").forEach((r) => {
+          r.disabled = true;
+        });
+
+        // change button label depending on position
+        if (wdIndex === detectiveSteps.length - 1) {
+          wdNextBtn.textContent = "Ver resultado final";
+        } else {
+          wdNextBtn.textContent = "Próxima pista →";
+        }
+      } else {
+        // user already answered; go to next step OR finish
+        if (wdIndex < detectiveSteps.length - 1) {
+          wdIndex++;
+          renderDetectiveStep();
+        } else {
+          endDetectiveGame();
+        }
+      }
+    });
+
+    wdHintBtn.addEventListener("click", () => {
+      const step = detectiveSteps[wdIndex];
+      wdFeedbackEl.innerHTML = step.hint;
+      wdFeedbackEl.classList.remove("bad");
+      wdFeedbackEl.classList.add("ok");
+    });
+
+    function endDetectiveGame() {
+      detectiveFinished = true;
+      wdProgressFillEl.style.width = "100%";
+
+      wdStoryEl.innerHTML = `
+        <p><strong>Parabéns, detetive!</strong></p>
+        <p>Concluíste o mistério do pastel de nata.</p>
+        <p>Acertos: <strong>${wdScore}/${detectiveSteps.length}</strong>.</p>
+        <p>Agora podes fazer um pequeno <strong>quiz de vocabulário</strong> para praticar palavras da história.</p>
+      `;
+
+      wdQuestionEl.textContent = "Pronto para o quiz?";
+      wdOptionsEl.innerHTML = "";
+      wdFeedbackEl.textContent = "";
+      wdHintBtn.classList.add("hidden");
+      wdNextBtn.textContent = "Ir para o Quiz de Palavras →";
+    }
+
+    function unlockQuiz() {
+      const quizSection = document.getElementById("quiz-game");
+      quizSection.classList.remove("hidden");
+      quizSection.scrollIntoView({ behavior: "smooth" });
+    }
+
+    renderDetectiveStep();
+
+    // ====== QUIZ: PALAVRA PERDIDA (AFTER DETECTIVE) ======
+    const quizQuestions = [
+      {
+        before: "João é carteiro. Ele",
+        after: "cartas todos os dias.",
+        options: ["come", "lê", "entrega", "arruma"],
+        correct: "entrega",
+      },
+      {
+        before: "Na pastelaria, João",
+        after: "um café antes de sair.",
+        options: ["ouve", "bebe", "joga", "escreve"],
+        correct: "bebe",
+      },
+      {
+        before: "A senhora Ana",
+        after: "a pastelaria do bairro.",
+        options: ["mora", "tem", "estuda", "corre"],
+        correct: "tem",
+      },
+      {
+        before: "O turista Tomás",
+        after: "fotografias da cidade.",
+        options: ["tira", "bebe", "diz", "vende"],
+        correct: "tira",
+      },
+      {
+        before: "Inês é estudante. Ela",
+        after: "na pastelaria enquanto lê.",
+        options: ["trabalha", "estuda", "dorme", "corre"],
+        correct: "estuda",
+      },
+    ];
+
+    let quizIndex = 0;
+    let quizScore = 0;
+
+    const quizSection = document.getElementById("quiz-game");
+    const quizBeforeEl = document.getElementById("quiz-before");
+    const quizAfterEl = document.getElementById("quiz-after");
+    const quizBlankEl = document.getElementById("quiz-blank");
+    const quizOptionsEl = document.getElementById("quiz-options");
+    const quizFeedbackEl = document.getElementById("quiz-feedback");
+    const quizIndexEl = document.getElementById("quiz-index");
+    const quizTotalEl = document.getElementById("quiz-total");
+    const quizScoreEl = document.getElementById("quiz-score");
+    const quizNextBtn = document.getElementById("quiz-next");
+    const quizResetBtn = document.getElementById("quiz-reset");
+
+    quizTotalEl.textContent = quizQuestions.length;
+
+    function shuffleArray(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function renderQuizQuestion() {
+      const q = quizQuestions[quizIndex];
+      quizBeforeEl.textContent = q.before;
+      quizAfterEl.textContent = q.after;
+      quizBlankEl.textContent = "______";
+      quizIndexEl.textContent = quizIndex + 1;
+      quizFeedbackEl.textContent = "";
+      quizFeedbackEl.className = "feedback";
+      quizOptionsEl.innerHTML = "";
+
+      const shuffled = shuffleArray(q.options);
+      shuffled.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.addEventListener("click", () => handleQuizAnswer(opt, btn));
+        quizOptionsEl.appendChild(btn);
+      });
+
+      if (quizIndex === quizQuestions.length - 1) {
+        quizNextBtn.textContent = "Ver resultado";
+      } else {
+        quizNextBtn.textContent = "Próxima pergunta →";
+      }
+    }
+
+    let quizAnswered = false;
+
+    function handleQuizAnswer(answer, btnEl) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const q = quizQuestions[quizIndex];
+      const allBtns = quizOptionsEl.querySelectorAll(".option-btn");
+      allBtns.forEach((b) => (b.disabled = true));
+
+      quizBlankEl.textContent = answer;
+
+      if (answer === q.correct) {
+        btnEl.classList.add("correct");
+        quizFeedbackEl.textContent = "Muito bem! ✔";
+        quizFeedbackEl.classList.add("ok");
+        quizScore++;
+        quizScoreEl.textContent = quizScore;
+      } else {
+        btnEl.classList.add("wrong");
+        quizFeedbackEl.textContent = `Ops! A resposta correta é "${q.correct}".`;
+        quizFeedbackEl.classList.add("bad");
+        allBtns.forEach((b) => {
+          if (b.textContent === q.correct) {
+            b.classList.add("correct");
+          }
+        });
+      }
+    }
+
+    quizNextBtn.addEventListener("click", () => {
+      if (!quizAnswered) {
+        quizFeedbackEl.textContent = "Escolhe uma opção primeiro. 🙂";
+        return;
+      }
+
+      if (quizIndex < quizQuestions.length - 1) {
+        quizIndex++;
+        quizAnswered = false;
+        renderQuizQuestion();
+      } else {
+        // show final result
+        quizFeedbackEl.textContent = `Pontuação final: ${quizScore}/${quizQuestions.length}. Podes recomeçar o quiz para praticar mais.`;
+        quizFeedbackEl.classList.remove("bad");
+        quizFeedbackEl.classList.add("ok");
+      }
+    });
+
+    quizResetBtn.addEventListener("click", () => {
+      quizIndex = 0;
+      quizScore = 0;
+      quizScoreEl.textContent = "0";
+      quizAnswered = false;
+      renderQuizQuestion();
+    });
+
+    // prepare first quiz question (will only be seen after detective unlocks)
+    renderQuizQuestion();
+  </script>
+</body>
+</html>
